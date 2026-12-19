@@ -11,6 +11,19 @@ spec:
       chart: victoria-metrics-k8s-stack
       helm:
         valuesObject:
+          kubelet:
+            vmScrape:
+              spec:
+                relabelConfigs:
+                  # Exclude retired KubeVirt hardware labels before mapping node metadata.
+                  - action: labeldrop
+                    regex: __meta_kubernetes_node_label_.*_node_kubevirt_io_.+
+                  - action: labelmap
+                    regex: __meta_kubernetes_node_label_(.+)
+                  - sourceLabels: [__metrics_path__]
+                    targetLabel: metrics_path
+                  - targetLabel: job
+                    replacement: kubelet
           vmsingle:
             spec:
               image:
