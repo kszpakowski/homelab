@@ -1,0 +1,68 @@
+rule_files: [rules.yaml]
+evaluation_interval: 30s
+tests:
+  - name: sustained failures, a transient pull error, an idle deployment and a stale OOM
+    interval: 30s
+    input_series:
+      - series: 'kube_pod_container_status_waiting_reason{namespace="demo",pod="api",container="server",reason="ImagePullBackOff"}'
+        values: '1+0x6 0+0x8'
+      - series: 'kube_pod_init_container_status_waiting_reason{namespace="demo",pod="worker",container="setup",reason="CrashLoopBackOff"}'
+        values: '1+0x6 0+0x8'
+      - series: 'kube_pod_container_status_waiting_reason{namespace="demo",pod="web",container="web",reason="ErrImagePull"}'
+        values: '1 0+0x14'
+      - series: 'kube_deployment_spec_replicas{namespace="demo",deployment="stopped"}'
+        values: '0+0x14'
+      - series: 'kube_deployment_status_replicas_available{namespace="demo",deployment="stopped"}'
+        values: '0+0x14'
+      - series: 'kube_statefulset_replicas{namespace="demo",statefulset="db"}'
+        values: '1+0x14'
+      - series: 'kube_statefulset_status_replicas_ready{namespace="demo",statefulset="db"}'
+        values: '0+0x10 1+0x3'
+      - series: 'kube_pod_container_status_last_terminated_timestamp{namespace="demo",pod="ml",container="ml"}'
+        values: '0+0x14'
+      - series: 'kube_pod_container_status_last_terminated_reason{namespace="demo",pod="ml",container="ml",reason="OOMKilled"}'
+        values: '1+0x14'
+      - series: 'node_memory_MemAvailable_bytes{instance="a"}'
+        values: '8+0x10 15+0x3'
+      - series: 'node_memory_MemTotal_bytes{instance="a"}'
+        values: '100+0x14'
+      - series: 'node_uname_info{instance="a",nodename="worker"}'
+        values: '1+0x14'
+      - series: 'kube_node_status_condition{node="worker",condition="MemoryPressure",status="true"}'
+        values: '1+0x10 0+0x3'
+      - series: 'kube_node_status_condition{node="worker",condition="Ready",status="true"}'
+        values: '1+0x14'
+      - series: 'kube_pod_status_scheduled{namespace="demo",pod="gpu",condition="false"}'
+        values: '1+0x10 0+0x3'
+      - series: 'kubelet_volume_stats_available_bytes{namespace="demo",persistentvolumeclaim="data"}'
+        values: '9+0x10 20+0x3'
+      - series: 'kubelet_volume_stats_capacity_bytes{namespace="demo",persistentvolumeclaim="data"}'
+        values: '100+0x14'
+    promql_expr_test:
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 30s
+        exp_samples:
+          - {labels: '{alertname="ContainerOOMKilled"}', value: 1}
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 2m
+        exp_samples:
+          - {labels: '{alertname="ContainerStartFailure"}', value: 2}
+          - {labels: '{alertname="ContainerOOMKilled"}', value: 1}
+          - {labels: '{alertname="NodeUnhealthy"}', value: 1}
+      - expr: 'count by (alertname) (ALERTS{alertstate="firing"})'
+        eval_time: 5m
+        exp_samples:
+          - {labels: '{alertname="NodeUnhealthy"}', value: 1}
+          - {labels: '{alertname="NodeMemoryLow"}', value: 1}
+          - {labels: '{alertname="WorkloadUnavailable"}', value: 1}
+          - {labels: '{alertname="VolumeSpaceLow"}', value: 1}
+          - {labels: '{alertname="PodUnschedulable"}', value: 1}
+      - expr: 'ALERTS{alertstate="firing"}'
+        eval_time: 7m
+        exp_samples: []
+  - name: missing telemetry
+    promql_expr_test:
+      - expr: 'count(ALERTS{alertname="MonitoringDataMissing",alertstate="firing"})'
+        eval_time: 3m
+        exp_samples:
+          - {labels: '{}', value: 2}

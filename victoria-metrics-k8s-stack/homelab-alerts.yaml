@@ -1,0 +1,91 @@
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: homelab-alerts
+  namespace: vm-stack
+spec:
+  groups:
+    - name: homelab
+      interval: 30s
+      rules:
+        - alert: ContainerStartFailure
+          expr: |
+            max by (namespace, pod, container, reason) (
+              max_over_time({__name__=~"kube_pod_(init_)?container_status_waiting_reason",reason=~"ImagePullBackOff|ErrImagePull|InvalidImageName|CrashLoopBackOff|CreateContainerConfigError|CreateContainerError|RunContainerError"}[90s])
+            ) == 1
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) — {{ $labels.reason }}'
+            description: Check pod events, the image tag, registry access and previous logs.
+        - alert: ContainerOOMKilled
+          expr: |
+            max by (namespace, pod, container) (
+              (time() - kube_pod_container_status_last_terminated_timestamp < 300)
+              and on (namespace, pod, container)
+              (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1)
+            )
+          labels: {severity: critical}
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) was OOM-killed in the last five minutes.'
+            description: Compare memory usage to the container limit and node capacity.
+        - alert: WorkloadUnavailable
+          expr: |
+            (max by (namespace, deployment) (kube_deployment_spec_replicas)
+             > max by (namespace, deployment) (kube_deployment_status_replicas_available))
+            or (max by (namespace, statefulset) (kube_statefulset_replicas)
+             > max by (namespace, statefulset) (kube_statefulset_status_replicas_ready))
+            or (max by (namespace, daemonset) (kube_daemonset_status_number_unavailable) > 0)
+          for: 4m
+          labels: {severity: critical}
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ with $labels.deployment }}{{ . }}{{ end }}{{ with $labels.statefulset }}{{ . }}{{ end }}{{ with $labels.daemonset }}{{ . }}{{ end }} has fewer ready replicas than expected.'
+            description: Check rollout status, readiness probes, scheduling and pod events.
+        - alert: PodUnschedulable
+          expr: max by (namespace, pod) (kube_pod_status_scheduled{condition="false"}) == 1
+          for: 3m
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.namespace }}/{{ $labels.pod }} cannot be scheduled.'
+            description: Check FailedScheduling events, resource requests, affinity and PVCs.
+        - alert: NodeUnhealthy
+          expr: |
+            max by (node, condition) (
+              kube_node_status_condition{condition="Ready",status!="true"}
+              or kube_node_status_condition{condition=~"MemoryPressure|DiskPressure|PIDPressure",status="true"}
+            ) == 1
+          for: 1m
+          labels: {severity: critical}
+          annotations:
+            summary: '{{ $labels.node }} — {{ $labels.condition }} condition is unhealthy.'
+            description: Inspect node conditions, evictions, available memory and disk usage.
+        - alert: NodeMemoryLow
+          expr: |
+            min by (nodename) (
+              (100 * node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+              * on (instance) group_left (nodename) node_uname_info
+            ) < 10
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.nodename }} has less than 10% available RAM.'
+            description: Check the largest pods and compare actual usage with requests and limits.
+        - alert: VolumeSpaceLow
+          expr: |
+            min by (namespace, persistentvolumeclaim) (
+              100 * kubelet_volume_stats_available_bytes / (kubelet_volume_stats_capacity_bytes > 0)
+            ) < 10
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: 'PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has less than 10% free space.'
+            description: Check growth and retention before expanding the volume.
+        - alert: MonitoringDataMissing
+          expr: |
+            absent(kube_node_status_condition{condition="Ready"})
+            or absent(node_memory_MemAvailable_bytes)
+          for: 3m
+          labels: {severity: critical}
+          annotations:
+            summary: Kubernetes or node memory metrics are missing.
+            description: Check vmagent, kube-state-metrics, node-exporter and remote writes.
