@@ -11,6 +11,12 @@ spec:
       chart: victoria-metrics-k8s-stack
       helm:
         valuesObject:
+          vmsingle:
+            spec:
+              image:
+                tag: v1.158.0
+              nodeSelector:
+                kubernetes.io/hostname: talos-ifo-72a
           grafana:
             envFromSecret: grafana-oidc
             grafana.ini:
@@ -60,6 +66,19 @@ spec:
         pod-security.kubernetes.io/enforce-version: latest
         pod-security.kubernetes.io/warn: privileged
   ignoreDifferences:
+    # Preserve the generated Grafana password across unrelated Helm renders.
+    - group: ""
+      kind: Secret
+      name: vm-stack-grafana
+      namespace: vm-stack
+      jsonPointers:
+        - /data/admin-password
+    - group: apps
+      kind: Deployment
+      name: vm-stack-grafana
+      namespace: vm-stack
+      jsonPointers:
+        - /spec/template/metadata/annotations/checksum~1secret
     - group: ""
       kind: Secret
       name: vm-stack-victoria-metrics-operator-validation
