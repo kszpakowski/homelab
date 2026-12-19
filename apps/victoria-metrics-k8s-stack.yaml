@@ -11,6 +11,39 @@ spec:
       chart: victoria-metrics-k8s-stack
       helm:
         valuesObject:
+          alertmanager:
+            spec:
+              secrets: [homelab-slack]
+            config:
+              route:
+                receiver: blackhole
+                group_by: [alertname, namespace, severity]
+                group_wait: 15s
+                group_interval: 1m
+                repeat_interval: 4h
+                routes:
+                  - receiver: homelab-slack
+                    matchers:
+                      - 'alertgroup="homelab"'
+                      - 'severity=~"warning|critical"'
+                  - receiver: homelab-slack
+                    matchers:
+                      - 'alertname=~"KubeJobFailed|KubePersistentVolumeErrors|NodeFilesystemAlmostOutOfSpace|PersistentQueueIsDroppingData|TooManyRemoteWriteErrors|ConfigurationReloadFailure|DiskRunsOutOfSpace|KubePodNotReady"'
+                      - 'severity=~"warning|critical"'
+              receivers:
+                - name: blackhole
+                - name: homelab-slack
+                  slack_configs:
+                    - api_url_file: /etc/vm/secrets/homelab-slack/url
+                      send_resolved: true
+                      title: '[{{ .Status | toUpper }}] {{ .CommonLabels.severity | toUpper }} · {{ .CommonLabels.alertname }}{{ with .CommonLabels.namespace }} · {{ . }}{{ end }}'
+                      title_link: https://grafana.homelab.kszpakowski.com
+                      color: '{{ if eq .Status "resolved" }}good{{ else if eq .CommonLabels.severity "critical" }}danger{{ else }}warning{{ end }}'
+                      text: |-
+                        {{ range .Alerts.Firing }}• {{ .Annotations.summary }}
+                        {{ with .Annotations.description }}{{ . }}
+                        {{ end }}{{ end }}{{ range .Alerts.Resolved }}✓ Cleared — {{ .Annotations.summary }}
+                        {{ end }}
           kubelet:
             vmScrape:
               spec:
