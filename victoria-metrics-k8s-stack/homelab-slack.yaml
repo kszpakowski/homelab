@@ -1,0 +1,13 @@
+---
+apiVersion: bitnami.com/v1alpha1
+kind: SealedSecret
+metadata:
+  name: homelab-slack
+  namespace: vm-stack
+spec:
+  encryptedData:
+    url: AgADnyZSAiEh5IYFmi4RsL0mZtdZjERF4bQEx+cdTrCEJEE2n4MlIZ6IKZtqOFqF3c7ntbhcZpDNMH+F1JmGwrfuD0AJ5CqgRqZH0tQb1yMjryMPWORr3yLomIh0V9/ROf1icpTELuwpXW9NYpyYDeYxkOmGLdUyA3ryy+qV7DXwz6sKDwyUr2IxwdzT8V5kD79feK5HuTp1/p0eGR+80hg8SVHOjimvLO8+iwsQrelg1wyfEI/eY/VG9auIIGiNf0qamTxlMbQG76xc7DMtoifJQKpbJH3X7xTcFuU/yQMMle1o6y8Y3fNeo9tlvcA6qK719m/FEcAMxg3TQuMB4Ag2J7ENypsp7BKaJpuHZPsES3PYlkS28zGXjCls5y7EOtQLGLVACvOW0cJWfn+fUdAtzuuKO2nZr7YfP8XPp69uPLPqaeablD5eOFpkk0h9rrDgnCJSXkPtCThESOrwfyzx81XR0ARRkHpHypX1TOsUUYi6d2isAIQeuVj+mQhwR2khMvJaHE1SwgetL7s8SetrGYvMTSBQM4Q7b04XQQU3GOG1f+xGV6GyIobGH/Kb444XL7rdhmN6vK1I9WavFiSE2hkgvMStUOMI9ZEpnL2URsTK7pezpGtumKECOMkZXEPSP8psN0YpTSOUqw4G8ZCga8D0IF+elW1ZwwMvVpVpB5tAWVdbEZLp4qTo/q+HQptLeaAR9CPJpOtOsLVYjb/psVONQSI/JNEQm5XFXT7+is8oetyH7lT9odglx8/Lrpj1uPAFGiyZo+RAQsqdnMRzeu5lZugAsQJuRAvdQt+HRDc=
+  template:
+    metadata:
+      name: homelab-slack
+      namespace: vm-stack
