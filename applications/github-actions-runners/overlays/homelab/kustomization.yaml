@@ -3,3 +3,6 @@ kind: Kustomization
 namespace: github-actions-runners
 resources:
   - ../../base
+replicas:
+  - name: backstage-runner
+    count: 0

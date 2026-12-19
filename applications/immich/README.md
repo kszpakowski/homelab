@@ -32,7 +32,9 @@ path goes to Immich, including its API and mobile uploads.
 
 ## Upload processing
 
-The server requests 2 GiB memory and has a 5 GiB limit. CPU_CORES is fixed at 2,
+The machine learning pod requests 2 CPUs and 4 GiB of memory with matching
+limits to keep Guaranteed QoS. The server requests 6 GiB with a matching
+memory limit. CPU_CORES is fixed at 2,
 and thumbnail generation, video conversion, smart search, face detection, and OCR
 run one job at a time; metadata extraction runs two. These settings reduce memory
 spikes during bulk uploads on the 8 GiB nodes. The original 4 GiB limit was hit

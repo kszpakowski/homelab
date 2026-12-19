@@ -6,6 +6,10 @@ its own runner pod, rootless BuildKit builder, and 40Gi PVC. GitHub permits orga
 runners to serve multiple repositories; personal accounts use separate
 repository registrations.
 
+The homelab overlay pauses the Backstage runner at zero replicas. Keep the
+runner resources in the base so Argo CD retains its PVC. To resume, change
+the replica count in `overlays/homelab/kustomization.yaml` to one.
+
 The common component lives in `components/runner`. Instance kustomizations add a
 unique name prefix, selector and repository configuration. The runner uses the
 official GitHub image, keeps registration and workspace data on its PVC, and
