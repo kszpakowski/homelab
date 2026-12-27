@@ -12,3 +12,4 @@ patches:
   - path: argocd-cm.yaml
   - path: argocd-rbac-cm.yaml
   - path: dex-server.yaml
+  - path: memory-requests.yaml

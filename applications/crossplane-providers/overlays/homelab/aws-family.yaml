@@ -1,0 +1,11 @@
+# Keep the existing dependency at the same version as the AWS service packages.
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: upbound-provider-family-aws
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  package: xpkg.upbound.io/upbound/provider-family-aws:v2.3.0
+  runtimeConfigRef:
+    name: aws-provider

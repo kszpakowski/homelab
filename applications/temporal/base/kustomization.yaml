@@ -13,6 +13,22 @@ helmCharts:
     namespace: temporal
     valuesInline:
       server:
+        frontend:
+          resources:
+            requests:
+              memory: 96Mi
+        history:
+          resources:
+            requests:
+              memory: 320Mi
+        matching:
+          resources:
+            requests:
+              memory: 128Mi
+        worker:
+          resources:
+            requests:
+              memory: 128Mi
         deploymentAnnotations:
           argocd.argoproj.io/sync-wave: "1"
         config:
@@ -46,9 +62,15 @@ helmCharts:
                   existingSecret: temporal-postgres-app
                   secretKey: password
       admintools:
+        resources:
+          requests:
+            memory: 32Mi
         deploymentAnnotations:
           argocd.argoproj.io/sync-wave: "2"
       web:
+        resources:
+          requests:
+            memory: 32Mi
         deploymentAnnotations:
           argocd.argoproj.io/sync-wave: "2"
         ingress:

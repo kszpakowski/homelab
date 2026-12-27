@@ -25,6 +25,21 @@ kubectl -n <namespace> logs <pod> --all-containers --tail=100
 Check Argo CD sync, image availability, storage attachment, database readiness,
 DNS, and TLS. Keep diagnostic output private; logs may contain sensitive data.
 
+### Several workloads fail probes on one worker
+
+Compare pod placement with node memory pressure and disk read latency. Use
+`kubectl describe node <worker>` to compare requests with actual usage from
+`kubectl top pods -A --sort-by=memory`. Allow cold starts to finish before
+restarting more pods. LiteLLM delays liveness checks for two minutes while
+readiness checks continue. Its gateway and backend prefer separate workers
+away from VMSingle. Verify placement with `kubectl -n litellm get pods -o wide`.
+
+Tune Argo CD requests in its homelab overlay, Temporal requests in its Helm
+values and provider requests in the Crossplane providers overlay. Keep the
+AWS family package version aligned with the service providers during upgrades.
+After sync, check `kubectl get providers.pkg.crossplane.io` and confirm that
+the generated deployments in `crossplane-system` have the requested memory.
+
 ## Roll back a bad configuration
 
 Revert the specific offending Git commit, review and push the revert, then wait
