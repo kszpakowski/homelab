@@ -43,6 +43,34 @@ spec:
             name: litellm-valkey-secret
             passwordKey: password
         gateway:
+          # Allow cold starts on busy disks while readiness still gates traffic.
+          livenessProbe: &litellmLiveness
+            initialDelaySeconds: 120
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 6
+          readinessProbe: &litellmReadiness
+            timeoutSeconds: 5
+          affinity: &litellmAffinity
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/instance: litellm
+                      matchExpressions:
+                        - key: app.kubernetes.io/component
+                          operator: In
+                          values: [gateway, backend]
+                - weight: 50
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    namespaces: [vm-stack]
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/name: vmsingle
           image:
             tag: v1.110.2
           config:
@@ -108,6 +136,9 @@ spec:
               cpu: "2"
               memory: 4Gi
         backend:
+          livenessProbe: *litellmLiveness
+          readinessProbe: *litellmReadiness
+          affinity: *litellmAffinity
           image:
             tag: v1.110.2
           replicaCount: 1
