@@ -14,6 +14,17 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: immich-server-cache
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: proxmox-data-ext4
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   name: immich-model-cache
 spec:
   accessModes: [ReadWriteOnce]

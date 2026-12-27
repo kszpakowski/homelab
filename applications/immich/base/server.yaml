@@ -18,7 +18,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: server
-          image: ghcr.io/immich-app/immich-server:v3.4.1
+          image: ghcr.io/immich-app/immich-server:v4.0.1
           env:
             - name: CPU_CORES
               value: "2"
@@ -40,7 +40,7 @@ spec:
                   key: password
             - name: REDIS_HOSTNAME
               value: immich-valkey
-            - name: IMMICH_MACHINE_LEARNING_URL
+            - name: IMMICH_CONFIG_MACHINE_LEARNING_URLS
               value: http://immich-machine-learning:3003
           ports:
             - name: http
@@ -69,10 +69,15 @@ spec:
           volumeMounts:
             - name: library
               mountPath: /data
+            - name: cache
+              mountPath: /cache
       volumes:
         - name: library
           persistentVolumeClaim:
             claimName: immich-library
+        - name: cache
+          persistentVolumeClaim:
+            claimName: immich-server-cache
 ---
 apiVersion: v1
 kind: Service
